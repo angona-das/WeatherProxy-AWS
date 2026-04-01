@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Weather — [[${city}]]</title>
+    <style>
+        :root {
+            --bg: #0f1419;
+            --surface: #1a2332;
+            --text: #e8eef4;
+            --muted: #8b9cb3;
+            --accent: #3d9cf5;
+            --accent-dim: #2a6fa8;
+            --error: #f07178;
+            --radius: 12px;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+            background: radial-gradient(ellipse 120% 80% at 50% -20%, #1e3a5f 0%, var(--bg) 55%);
+            color: var(--text);
+            line-height: 1.5;
+        }
+        .wrap {
+            max-width: 40rem;
+            margin: 0 auto;
+            padding: 2rem 1.25rem 3rem;
+        }
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin: 0 0 0.25rem;
+            letter-spacing: -0.02em;
+        }
+        .sub {
+            color: var(--muted);
+            font-size: 0.875rem;
+            margin-bottom: 1.5rem;
+        }
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            align-items: flex-end;
+            margin-bottom: 1.5rem;
+        }
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--muted);
+        }
+        input[type="text"], select {
+            background: var(--surface);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: var(--radius);
+            color: var(--text);
+            padding: 0.6rem 0.85rem;
+            font-size: 1rem;
+            min-width: 12rem;
+        }
+        input[type="text"]:focus, select:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        button[type="submit"] {
+            background: linear-gradient(180deg, var(--accent) 0%, var(--accent-dim) 100%);
+            border: none;
+            border-radius: var(--radius);
+            color: #fff;
+            padding: 0.65rem 1.25rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button[type="submit"]:hover {
+            filter: brightness(1.08);
+        }
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            border: 1px solid rgba(255,255,255,0.06);
+            padding: 1.25rem 1.5rem;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+        }
+        .card h2 {
+            margin: 0 0 0.5rem;
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+        .hero-temp {
+            font-size: 2.75rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            line-height: 1.1;
+        }
+        .hero-temp span {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: var(--muted);
+            vertical-align: super;
+        }
+        .desc {
+            color: var(--muted);
+            margin: 0.25rem 0 1rem;
+            text-transform: capitalize;
+        }
+        dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 0.5rem 1.25rem;
+            margin: 0;
+            font-size: 0.95rem;
+        }
+        dt {
+            color: var(--muted);
+            margin: 0;
+        }
+        dd {
+            margin: 0;
+            font-variant-numeric: tabular-nums;
+        }
+        .err {
+            background: rgba(240, 113, 120, 0.12);
+            border: 1px solid rgba(240, 113, 120, 0.35);
+            border-radius: var(--radius);
+            color: var(--error);
+            padding: 1rem 1.25rem;
+            margin-top: 0.5rem;
+        }
+        .empty {
+            color: var(--muted);
+            padding: 1rem 0;
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <h1>Weather lookup</h1>
+    <p class="sub">Live data from your AWS API Gateway (POST). Adjust city and units, then load weather.</p>
+
+    <form method="get" action="/">
+        <label>
+            City
+            <input type="text" name="city" th:value="${city}" placeholder="e.g. London" autocomplete="address-level2"/>
+        </label>
+        <label>
+            Units
+            <select name="units">
+                <option value="metric" th:selected="${units == 'metric'}">Metric (°C)</option>
+                <option value="imperial" th:selected="${units == 'imperial'}">Imperial (°F)</option>
+            </select>
+        </label>
+        <button type="submit">Get weather</button>
+    </form>
+
+    <div th:if="${error != null}" class="err" role="alert">
+        <strong>Could not load weather.</strong>
+        <span th:text="${error}">Reason</span>
+    </div>
+
+    <div th:if="${error == null and weather != null}" class="card">
+        <h2>
+            <span th:text="${weather['city']}">City</span><span th:if="${weather['country'] != null}">, [[${weather['country']}]]</span>
+        </h2>
+        <p class="hero-temp" th:if="${weather['temperature'] != null}">
+            [[${#numbers.formatDecimal(weather['temperature'], 1, 1)}]]<span th:text="${units == 'imperial'} ? '°F' : '°C'">°C</span>
+        </p>
+        <p class="desc" th:if="${weather['description'] != null}">
+            <span th:text="${weather['weather']}">Type</span>
+            — <span th:text="${weather['description']}">Description</span>
+        </p>
+        <dl>
+            <dt th:if="${weather['feelsLike'] != null}">Feels like</dt>
+            <dd th:if="${weather['feelsLike'] != null}">
+                [[${#numbers.formatDecimal(weather['feelsLike'], 1, 1)}]]
+                <span th:text="${units == 'imperial'} ? '°F' : '°C'">°C</span>
+            </dd>
+            <dt th:if="${weather['humidity'] != null}">Humidity</dt>
+            <dd th:if="${weather['humidity'] != null}">[[${weather['humidity']}]]%</dd>
+            <dt th:if="${weather['windSpeed'] != null}">Wind</dt>
+            <dd th:if="${weather['windSpeed'] != null}">
+                [[${#numbers.formatDecimal(weather['windSpeed'], 1, 1)}]]
+                <span th:text="${units == 'imperial'} ? 'mph' : 'm/s'">m/s</span>
+            </dd>
+            <dt th:if="${weather['units'] != null}">Units</dt>
+            <dd th:if="${weather['units'] != null}" th:text="${weather['units']}">metric</dd>
+        </dl>
+    </div>
+
+    <p th:if="${error == null and weather == null}" class="empty">Submit the form to see weather.</p>
+</div>
+</body>
+</html>
